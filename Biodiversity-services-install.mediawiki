@@ -1,0 +1,219 @@
+== Overview ==
+This manual details how administrators can install webservices to Morphbank and manage metadata sent by users.<br/>
+There are two ways of uploading Excel and XML files to Morphbank: <br/>
+# a user friendly webpage with tools to upload files to a server and populate morphbank database.<br/>
+# a command line based set of tools more convenient for automated procedures.<br/>
+
+== Configure the webservices ==
+This documentation assumes administrators can deploy a tomcat .war file. If not, you can find authoritative step-by-step procedure [http://tomcat.apache.org/tomcat-6.0-doc/deployer-howto.html here].<br/>
+Otherwise, an easy way to deploy a war file is also to go the homepage of your tomcat installation and install the manager webapps. The manager allows the selection of a .war file from the local machine.<br/>
+The .war file can be downloaded [http://sourceforge.net/projects/biodivimage/files/mbd.war/download here].<br/>
+Once the .war file has been deployed you will need to modify 6 files:
+# web.xml
+# persistence.xml
+# loadData.properties
+# listIPs.properties
+# tomcat-users.xml
+# server.xml
+
+'''The easy way is too use the executable jar file "configServices.jar"''' <br/>
+The jar file needs one file with all the configuration information in it: "configServices.properties". <br/>
+Both files are in the webapp folder. For instance after deploying the war file go to /var/lib/tomcat6/webapps/mbd/ <br/>
+The configuration script is pretty basic and is not user-proof. It means that if you '''modify''' the configuration files '''before''' running the script, there could be some '''unexpected results'''. Also, all the files required need to be and stay where the webapp is for the script to run properly.<br/>
+For instance if you want the output folder to be in a different location you will have to modify web.xml by hand.
+<pre>
+#location of the webapp
+#please modify the path matching your webapp name
+webappPath = /var/lib/tomcat6/webapps/mbd/
+
+#location of server.xml and tomcat-users.xml
+#(usually /etc/tomcat6/ )
+tomcatConfigPath = /etc/tomcat6/
+
+#url/name of the website (for instance www.morphbank.net)
+website = www.morphbank.net
+
+#url of the image server (for instance images.morphbank.net)
+imageserver = images.morphbank.net
+
+#name of the persistence unit (usually "morphbank" (without quotes))
+persistence = morphbank
+
+#Mysql information
+mysqlLogin = login
+mysqlPassword = password
+mysqlHostDatabase = server_name
+mysqlDatabaseName = db_name
+
+#IP addresses authorized to send POST requests to Morphbank
+listIPs = 144.174.57.7, 129.237.201.*, 144.174.*.*
+
+#Tomcat users information. Only people listed will be able to modify the database from
+#the web services webpages
+users = user1, user2, user3
+passwords = password_for_user1, password_for_user2, password_for_user3
+</pre>
+Since most of the files are owned by root or tomcat, you need to execute the jar file with sudo access.<br/>
+Be sure to start the jar file from the current folder.<br/>
+For instance go first to /var/lib/tomcat6/webapps/mbd/ and then run the jar file.<br/>
+<pre>
+cd /var/lib/tomcat6/webapps/mbd
+sudo java -jar configServices.jar 
+Reading configServices.properties...
+Modifying /var/lib/tomcat6/webapps/mbd/WEB-INF/web.xml
+Modifying /var/lib/tomcat6/webapps/mbd/WEB-INF/classes/META-INF/persistence.xml
+Modifying /var/lib/tomcat6/webapps/mbd/loadData.properties
+Modifying /var/lib/tomcat6/webapps/mbd/listIPs.properties
+Modifying /etc/tomcat6/tomcat-users.xml
+Modifying /etc/tomcat6/server.xml
+Done.
+</pre>
+
+You can also modify each file by hand. Each setting is detailed below
+
+'''- web.xml''' located in the webapp directory of tomcat (ex:/var/lib/tomcat6/webapps/mbd/WEB-INF/ if your webapp is called mbd.):<br/>
+<pre>
+          <param-name>filepath</param-name>
+          <param-value>/var/lib/tomcat6/webapps/mbd/xmlfiles/</param-value>
+</pre>
+
+Modify the path to access the xmlfiles directory inside the webapp. In the example above, the webapp's name is mbd and is installed under /var/lib/tomcat6/webapps/<br/>
+Every reference to that path needs to be edited.<br/>
+<pre>
+          <param-name>imageserver</param-name>
+          <param-value>http://images.morphbank.net/</param-value>
+</pre>
+Change the url of the image server to match your configuration.<br/>
+<pre>
+          <param-name>persistence</param-name>
+          <param-value>morphbank</param-value>
+</pre>
+Every reference to the parameter "persistence" needs to match the persistence unit name in persistence.xml (see dedicated paragraph). <br/> 
+'''- persistence.xml''' located in WEB-INF/classes/META-INF/ <br/>
+Edit this file to fit your database settings.See paragraph below.<br/>
+'''- loadData.properties''' located in the root of the webapp (ex: /var/lib/tomcat6/webapps/mbd/): <br/>
+Change the content of loadData.properties to match 
+# mysql login info and 
+# password, 
+# host database and 
+# database name.<br/>
+'''- listIPs.properties''' located in the root of the webapp (ex: /var/lib/tomcat6/webapps/mbd/): <br/>
+Add IP addresses that are authorized to send POST requests to Morphbank. <br/>
+IPs needs to be comma separated. It is possible to add a range of IPs using "*" (without quotes) instead of numbers. <br/>
+Ex: 123.456.*.* would allow all IP addresses starting with 123.456. <br/>
+'''- tomcat-users.xml''' located in /etc/tomcat6/<br/>
+Add a manager and remove the default one, if any. Add this line with your own login and password:
+<pre>
+<user username="my_login" password="my_password" roles="manager"/>
+</pre>
+'''- server.xml''' located in /etc/tomcat6/<br/>
+Since all requests are redirected by Apache on the same server as tomcat, the IP address of the sender is always 127.0.0.1.<br/>
+To get the actual user's IP address add this line to server.xml:
+<pre>
+        <!-- Fix getRemoteAddr() returning 127.0.0.1 -->
+        <Valve className="org.apache.catalina.valves.RemoteIpValve" internalProxies="127\.0\.0\.1" />
+</pre>
+
+Administrators should be careful about who is authorized to use these services since it allows multiple people to upload at the same time and without a validation of the data. Considering that errors (typo or misuse of an Excel workbook) are frequent on large data sets, it is recommended that users upload to a development database first.  <br/>
+<br/>
+Restart tomcat : 
+<pre>
+sudo /etc/init.d/tomcat6 restart
+</pre>
+
+In your web browser, load morphbanktools.jsp from the address of the server. For instance on the localhost, port 8080, if the webapp is named mbd:<br/>
+http://localhost:8080/mbd/morphbanktools.jsp<br/>
+<br/>
+The page will ask for the credentials of the manager role set previously in tomcat-users.xml
+
+== persistence.xml ==
+This file is located in META-INF/persistence.xml
+It contains login and mapping information for each server (for instance address of the production server, mysql user id and password.
+<pre>
+<persistence-unit name="morphbank11">
+		<provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
+		<exclude-unlisted-classes>false</exclude-unlisted-classes>
+		<properties>
+			<!-- Provider-specific connection properties -->
+			<property name="javax.persistence.jdbc.driver" value="com.mysql.jdbc.Driver"/>
+			<!-- MB 32 Test on morphbank11 -->
+			<property name="javax.persistence.jdbc.url"
+				value="jdbc:mysql://morphbank11.sc.fsu.edu:3306/MB32test?zeroDateTimeBehavior=convertToNull&amp;useUnicode=true&amp;characterEncoding=UTF-8"/>
+			<property name="javax.persistence.jdbc.user" value="login"/>
+			<property name="javax.persistence.jdbc.password" value="password"/>
+			<!-- -->
+			<!-- specific settings -->
+			<property name="eclipselink.logging.level" value="info"/>
+			<property name="eclipselink.jdbc.read-connections.min" value="2"/>
+			<property name="eclipselink.jdbc.read-connections.max" value="2"/>
+			<property name="eclipselink.jdbc.write-connections.min" value="5"/>
+			<property name="eclipselink.jdbc.write-connections.max" value="10"/>
+			<property name="eclipselink.descriptor.customizer.BaseObject"
+				value="net.morphbank.object.MbDescriptorCustomizer"/>
+			<property name="eclipselink.id-validation" value="NULL"/>
+		</properties>
+</persistence-unit>
+</pre>
+# web.xml will have the value of one of the persistence-unit name (here '''"morphbank11"''') in persistence.xml.
+# Mysql driver, JBDC, needs the server's address (here '''morphbank11.sc.fsu.edu'''), <br/>
+# the opened port (here '''3306'''), 
+# the database's name (here '''"MB32test"'''), 
+# the user's name (here '''"login"''') and 
+# password to access the database (here '''"password"''').
+
+== Command line ==
+To provide a more convenient way of automating the conversion of spreadsheets and population of the database, 4 tools are available through the command line.<br/>
+<br/>
+'''Installation'''<br/>
+Download the program [http://sourceforge.net/projects/biodivimage/files/morphbanktools.zip/download here].<br/>
+Edit loadData.properties and persistence.xml as described above. You can also copy the files from the tomcat webapp.
+Open the jar archive and replace persistence.xml in morphbanktools.jar located in META-INF/ with the modified version.<br/>
+<br/>
+A list of commands can be found by typing: <br/>
+<pre>
+java -jar morphbanktools.jar
+</pre>
+<br/>
+'''Validate an Excel file:'''<br/>
+<pre>
+java -jar morphbanktools.jar validate FILENAME [persistence]
+</pre>
+In the command line replace FILENAME with the Excel file you want to validate.<br/>
+If not specified, the validation is against the "localhost" persistence-unit.<br/>
+<br/>
+'''Convert xls into xml:'''
+<pre>
+java -jar morphbanktools.jar convert FILENAME
+</pre>
+In the command line replace FILENAME with the Excel file you want to convert into xml.<br/>
+If not specified, the xml filename will be the same as the Excel file with .xml extension.<br/>
+<br/>
+'''Upload mb3a or mb3p Excel workbooks:'''
+<pre>
+java -jar morphbanktools.jar uploadxls FILENAME
+</pre>
+In the command line replace FILENAME with the Excel file you want to upload (mb3a or mb3p only).<br/>
+If the property file has a different name than loadData.properties or is located in a different folder you can add it after the file name.<br/>
+<br/>
+'''Upload xml documents:'''
+<pre>
+java -jar morphbanktools.jar uploadxml FILENAME [persistence]
+</pre>
+In the command line replace FILENAME with the Excel file you want to validate.<br/>
+Specify the name of the persistence unit you are using. Default is "localhost".<br/>
+Example: if I want to use "morphbank11" from the persistence file above:
+<pre>
+java - jar morphbanktools.jar uploadxml my_file.xml morphbank11.
+</pre>
+<br/>
+
+== Validation tool ==
+A validation tool is available for anyone to use by accessing the page validateXls.jsp.<br/>
+Please encourage users to submit their data to that service before sending it for upload. It points out many common errors, typos and inconsistencies in the document. However, it is only a surface verification of the document and an Excel spreadsheet returned with no error does not mean the data is 100% correct. Administrators should always take a look at the document before uploading it.<br/>
+<br/>
+== Usage recommendations ==
+One of the challenges for administrators of morphbank is to spend a minimum amount of time fixing issues before and after an upload.<br/>
+* double check the excel workbooks after using the validation tool. You may spot discrepancies in the dataset. For instance a typo in the image file name or a date can be a valid data but seems odd for this dataset.
+* upload small amounts of data in several files instead of one big file. It allows faster debugging and readability of the error report and does not monopolize the server resources for long period of time. It also makes it easier to remove or update entries in the database.
+* do not upload files in parallel processes. Locks and transactions on the database for one upload will interfere with simultaneous uploads trying to access the same database.
+* consider doing '''bulk uploads''' at times when web-interface users are sleeping. Pushing records in during normal working hours, slows the system down for web users.

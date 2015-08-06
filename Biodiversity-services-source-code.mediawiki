@@ -1,0 +1,43 @@
+This page give some instructions to check out Morphbank web services projects from SVN.
+<br/>
+The source code for the web services can be downloaded here:
+http://biodivimage.svn.sourceforge.net/viewvc/biodivimage/trunk/services/
+<br/>
+== SVN repository ==
+There are 5 projects connected to each other<br/>
+'''MorphbankCore''' : declaration of mapped objects to and from the database <br/>
+'''MorphbankRdfCore''': rdf objects<br/>
+'''MorphbankSvc3''' : web services,  mapping from Excel and csv files to xml files, put and get objects to/from the database<br/>
+'''ExcelUpload''' : handles mb3a.xls and mb3p.xls, upload Excel files to the database<br/>
+'''FlickrAPI''' : Flickr related packages<br/>
+<br/>
+
+== BuildPath, user libraries ==
+Each project needs <span style="color:#A52A2A"> related projects </span> and <span style="color:#2E8B57"> libraries </span>. <br/>
+'''MorphbankCore''': <span style="color:#2E8B57">Tomcat6Libs, Persistence</span><br/>
+'''MorphbankRdfCore''': <span style="color:#A52A2A">MorphbankCore</span>, <span style="color:#2E8B57">RdfTools</span><br/>
+'''MorphbankSvc3''': <span style="color:#A52A2A">ExcelUpload, FlickAPI, MorphbankCore, MorphbankRdfCore</span>, <span style="color:#2E8B57">ServletTools, WebclientTools, WebTools, Xmltools</span>, [https://sourceforge.net/projects/biodivimage/files/mbjxl.jar mbjxl.jar] which is a compiled file of custom jxl library. (the source is in the ExcelUpload project) <br/>
+'''ExcelUpload''': <span style="color:#2E8B57">log4j.jar, mysql-connector-java.jar</span><br/>
+'''FlickrAPI''': <span style="color:#2E8B57">WebTools</span><br/>
+<br/>
+
+== User librairies ==
+The list of user libraries is available [https://sourceforge.net/projects/biodivimage/files/mb.userlibraries here]<br/>
+<br/>
+== Export and install in Tomcat ==
+This part assumes you already have configured the webapp properly. Otherwise please follow [https://github.com/idiginfo/morphbank3/wiki/Biodiversity-services-install#configure-the-webservices these directions] first.
+Use MorphbankSvc3.mbweb3.jardesc to export the project to mbweb3.jar<br/>
+Copy mbweb3.jar to your webapp. Restart Tomcat.<br/>
+Example if mbweb3.jar is in Documents:<br/>
+<pre>
+sudo cp ~/Documents/mbweb3.jar /var/lib/tomcat6/webapps/mbd/WEB-INF/lib/
+sudo /etc/init.d/tomcat6 restart
+</pre>
+
+==A few leads to get you started==
+'''It is highly recommended to install a morphbank database on your localhost to play with'''.<br/>
+A good entry point to know what is going on is to use net.morphbank.mbscv3.test classes.<br/>
+AlaMappingTest.java : convert a customworkbook.xls into xml.<br/>
+XmlRequestTest.java : upload an xml document to the database.<br/>
+QueryTest.java : send queries to the database without going through an HTTP request but follow the same procedure. Therefore, you can test a query without using Tomcat.<br/>
+'''Be sure that any test is done on your localhost or a development database at first.'''<br/>
