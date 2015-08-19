@@ -63,6 +63,9 @@ Installing the packages:
 sudo pear install Archive_Tar Config Console_Getopt HTTP HTTP_Request2 Log
 sudo pear install MDB2 MDB2_Driver_mysqli Mail Net_Socket Net_URL PEAR Structures_Graph XML_Util
 
+WARNING: "pear/HTTP" is deprecated in favor of "pear/HTTP2"
+WARNING: "pear/XML_Parser" is deprecated in favor of "pear/XML_Parser2"
+
 pear list
 Installed packages, channel pear.php.net:
 ----------------------------------------
