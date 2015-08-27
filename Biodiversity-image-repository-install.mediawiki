@@ -1,7 +1,8 @@
 == Required tools ==
 * Instructions are based on Ubuntu 14.04 running Apache 2.4
 
-* PHP 5.6:
+== PHP Install and Configuration ==
+* PHP 5.6 Install:
 <pre>
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 4F4EA0AAE5267A6C
 sudo add-apt-repository -y ppa:ondrej/php5-5.6
@@ -10,13 +11,13 @@ sudo apt-get update
 sudo apt-get install -qq php5-cli php5 php5-dev php-pear php5-mysql php5-pgsql php5-sqlite php5-curl php5-gd php5-gmp php5-mcrypt php5-memcached php5-imagick php5-intl php5-xdebug php5-readline
 </pre>
 
-== Configuring the php code ==
-* php.ini (usually located in /etc/php5/apache2/php.ini or /etc/php5/apache2filter/php.ini) modify variables max_execution_time, max_input_time, post_max_size, upload_max_filesize to allow for large and slow image uploads
+* Confgiure PHP (/etc/php5/apache2/php.ini and /etc/php5/cli/php.ini)
 <pre>
 max_execution_time = 600
 max_input_time = 600
 post_max_size = 200M
 upload_max_filesize = 200M
+
 opcache.memory_consumption=128
 opcache.interned_strings_buffer=8
 opcache.max_accelerated_files=4000
@@ -25,19 +26,62 @@ opcache.fast_shutdown=1
 opcache.enable_cli=1
 </pre>
 
-* MySQL 5.6:
+== MySQL 5.6 Install and Configuration ==
 <pre>
 sudo apt-get update
 sudo add-apt-repository -y ppa:ondrej/mysql-5.6
 sudo apt-get update
 sudo apt-get install mysql-server-5.6
-</pre?
+</pre>
 
-* Apache Tomcat 7, as installed using jpackage repository
+== Tomcat Install and Configuration ==
+* Apache Tomcat 7, as installed using package repository
 <pre>
 sudo apt-get update
-sudo apt-get install tomcat7
+sudo apt-get install tomcat7 tomcat7-admin
 </pre>
+
+* Edit Tomcat to set JAVA_HOME and JAVA_OPTS
+<pre>
+sudo nano /etc/default/tomcat7
+
+JAVA_HOME=/usr/lib/jvm/java-8-oracle
+JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -Djava.awt.headless=true -Xmx1024m -XX:MaxPermSize=512m -XX:+UseConcMarkSweepGC"
+</pre>
+
+* Add virtualhost for services.
+<pre>
+<VirtualHost *:80>
+        ServerAdmin bruhnrp@yahoo.com
+        ServerName services.dev.morphbank.net
+        ServerAlias sky.services.dev.morphbank.net
+        TimeOut 900
+
+        RewriteEngine On
+
+        # these webapps are no longer available
+        RewriteRule  ^/mb/.*$ - [Gone]
+        RewriteRule  ^/mb2/.*$ - [Gone]
+
+        ProxyPreserveHost On
+        ProxyPass / http://localhost:8080/
+        ProxyPassReverse / http://localhost:8080/
+        ProxyTimeout 900
+
+
+        ErrorLog /var/log/apache2/services-dev-error_log
+        TransferLog /var/log/apache2/services-dev-access_log
+</VirtualHost>
+</pre>
+
+* Be sure appropriate proxy mods are enabled for Apache
+<pre>
+sudo a2enmod proxy 
+sudo a2enmod proxy_http 
+sudo service apache2 restart
+</pre>
+
+== Image Packages and Configuration ==
 
 * ImageMagick:
 <pre>
@@ -49,6 +93,46 @@ sudo apt-get install imagemagick
 <pre>
 sudo apt-get update
 sudo apt-get install libmagickwand-dev
+</pre>
+
+* IIP Image Server install
+<pre>
+# Install package
+sudo apt-get install iipimage-server
+
+# Copy iipimage-server to share directory
+sudo cp -R /usr/lib/iipimage-server /usr/share/
+
+# Edit configuration
+sudo nano /etc/apache2/mods-available/iipsrv.conf
+
+# Edit according to below configuration
+#Create a directory for the iipsrv binary
+ScriptAlias /fcgi-bin/ "/usr/share/iipimage-server/"
+
+# Set the options on that directory
+<Directory "/fcgi-bin/">
+   AllowOverride None
+   Options None
+   Require all granted
+   # Set the module handler
+   AddHandler fcgid-script .fcgi
+</Directory>
+
+# Set our environment variables for the IIP server
+FcgidInitialEnv VERBOSITY "1"
+FcgidInitialEnv LOGFILE "/var/log/iipsrv.log"
+FcgidInitialEnv MAX_IMAGE_CACHE_SIZE "10"
+FcgidInitialEnv JPEG_QUALITY "90"
+FcgidInitialEnv MAX_CVT "5000"
+FcgidInitialEnv MEMCACHED_SERVERS "localhost"
+
+# Define the idle timeout as unlimited and the number of
+# processes we want
+FcgidIdleTimeout 0
+FcgidMaxProcessesPerClass 1
+
+# Make sure module is enabled if it did not do so during install.
 </pre>
 
 * Git:
