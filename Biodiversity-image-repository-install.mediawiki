@@ -35,11 +35,11 @@ sudo apt-get install mysql-server-5.6
 </pre>
 
 == Tomcat Install and Configuration ==
-* Apache Tomcat 7, as installed using package repository
-<pre>
+* Apache Tomcat 7
+```linux
 sudo apt-get update
 sudo apt-get install tomcat7 tomcat7-admin
-</pre>
+```
 
 * Edit Tomcat to set JAVA_HOME and JAVA_OPTS
 <pre>
