@@ -55,9 +55,9 @@ JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -Djava.awt.headless=true -Xmx
 * Add virtualhost for services.
 ```
 <VirtualHost *:80>
-    ServerAdmin bruhnrp@yahoo.com
-    ServerName services.dev.morphbank.net
-    ServerAlias sky.services.dev.morphbank.net
+    ServerAdmin admin@yoursite.com
+    ServerName services.dev.example.net
+    ServerAlias sky.services.dev.example.net
     TimeOut 900
     
     RewriteEngine On
@@ -111,7 +111,7 @@ sudo nano /etc/apache2/mods-available/iipsrv.conf
 ```
 ```
 # Edit according to below configuration
-# Create a directory for the iipsrv binary
+# Set directory for the iipsrv binary
 ScriptAlias /fcgi-bin/ "/usr/share/iipimage-server/"
 
 # Set the options on that directory
@@ -147,15 +147,15 @@ sudo apt-get install git
 
 * PEAR:
 == Required PEAR Packages with Dependencies ==
-PEAR
-Archive_Tar
-Config
-HTTP_Request2
-Net_FTP
-Log
-MDB2
-MDB2_Driver_mysqli
-Mail
+- PEAR
+- Archive_Tar
+- Config
+- HTTP_Request2
+- Net_FTP
+- Log
+- MDB2
+- MDB2_Driver_mysqli
+- Mail
 
 ```
 sudo pear install --alldeps PEAR Archive_Tar Config HTTP_Request2 Net_FTP Log MDB2 MDB2_Driver_mysqli Mail
@@ -164,13 +164,14 @@ sudo pear install --alldeps PEAR Archive_Tar Config HTTP_Request2 Net_FTP Log MD
 == Mail for sending only ==
 * Set fully qualified domain name (FQDN)
 ```
-sudo hostname example.com
+# It may be necessary to change the host file as well
+sudo hostname example.net
 ```
 * Add subdomain for mail to A record (in registrar)
 ```
-mail.morphbank.net  IP ADDRESS
+mail.example.net  IP ADDRESS
 ```
-* Install Postfix. Set domain to FQDN (example.com)
+* Install Postfix. Set domain to FQDN (example.net)
 ```
 sudo apt-get update
 sudo apt-get install mailutils
@@ -180,7 +181,7 @@ sudo apt-get install mailutils
 sudo nano /etc/postfix/main.cf
 
 # Set configuration
-myhostname = example.com
+myhostname = example.net
 inet_interfaces = loopback-only
 
 #Restart Postfix
