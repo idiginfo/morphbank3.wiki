@@ -199,7 +199,6 @@ sudo newaliases
 
 
 
-
 == Java Services ==
 This section describes the packages needed to run the services.(Java, Tomcat and java librairies)<br/>
 The procedure to install the services is [https://sourceforge.net/apps/mediawiki/biodivimage/index.php?title=Biodiversity_Services_Install here].<br/>
