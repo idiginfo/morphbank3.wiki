@@ -3,20 +3,22 @@
 
 == PHP Install and Configuration ==
 * PHP 5.6 Install:
-<pre>
+```
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 4F4EA0AAE5267A6C
 sudo add-apt-repository -y ppa:ondrej/php5-5.6
 sudo apt-key update
 sudo apt-get update
 sudo apt-get install -qq php5-cli php5 php5-dev php-pear php5-mysql php5-pgsql php5-sqlite php5-curl php5-gd php5-gmp php5-mcrypt php5-memcached php5-imagick php5-intl php5-xdebug php5-readline
-</pre>
+```
 
 * Confgiure PHP (/etc/php5/apache2/php.ini and /etc/php5/cli/php.ini)
-<pre>
+```
 max_execution_time = 600
 max_input_time = 600
 post_max_size = 200M
 upload_max_filesize = 200M
+default_socket_timeout = 180
+error_reporting =  E_ALL & ~E_DEPRECATED & ~E_STRICT & ~E_NOTICE
 
 opcache.memory_consumption=128
 opcache.interned_strings_buffer=8
@@ -24,79 +26,80 @@ opcache.max_accelerated_files=4000
 opcache.revalidate_freq=60
 opcache.fast_shutdown=1
 opcache.enable_cli=1
-</pre>
+```
 
 == MySQL 5.6 Install and Configuration ==
-<pre>
+```
 sudo apt-get update
 sudo add-apt-repository -y ppa:ondrej/mysql-5.6
 sudo apt-get update
 sudo apt-get install mysql-server-5.6
-</pre>
+```
 
 == Tomcat Install and Configuration ==
 * Apache Tomcat 7
-```apache
+```
 sudo apt-get update
 sudo apt-get install tomcat7 tomcat7-admin
 ```
 
 * Edit Tomcat to set JAVA_HOME and JAVA_OPTS
-<pre>
+```
 sudo nano /etc/default/tomcat7
-
+```
+```
 JAVA_HOME=/usr/lib/jvm/java-8-oracle
 JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -Djava.awt.headless=true -Xmx1024m -XX:MaxPermSize=512m -XX:+UseConcMarkSweepGC"
-</pre>
+```
 
 * Add virtualhost for services.
-<pre>
+```
 <VirtualHost *:80>
-        ServerAdmin bruhnrp@yahoo.com
-        ServerName services.dev.morphbank.net
-        ServerAlias sky.services.dev.morphbank.net
-        TimeOut 900
-
-        RewriteEngine On
-
-        # these webapps are no longer available
-        RewriteRule  ^/mb/.*$ - [Gone]
-        RewriteRule  ^/mb2/.*$ - [Gone]
-
-        ProxyPreserveHost On
-        ProxyPass / http://localhost:8080/
-        ProxyPassReverse / http://localhost:8080/
-        ProxyTimeout 900
-
-
-        ErrorLog /var/log/apache2/services-dev-error_log
+    ServerAdmin bruhnrp@yahoo.com
+    ServerName services.dev.morphbank.net
+    ServerAlias sky.services.dev.morphbank.net
+    TimeOut 900
+    
+    RewriteEngine On
+    
+    # these webapps are no longer available
+    RewriteRule  ^/mb/.*$ - [Gone]
+    RewriteRule  ^/mb2/.*$ - [Gone]
+    
+    ProxyPreserveHost On
+    ProxyPass / http://localhost:8080/
+    ProxyPassReverse / http://localhost:8080/
+    ProxyTimeout 900
+    
+    
+    ErrorLog /var/log/apache2/services-dev-error_log
         TransferLog /var/log/apache2/services-dev-access_log
 </VirtualHost>
-</pre>
+```
 
 * Be sure appropriate proxy mods are enabled for Apache
-<pre>
+```
 sudo a2enmod proxy 
 sudo a2enmod proxy_http 
 sudo service apache2 restart
-</pre>
+```
 
 == Image Packages and Configuration ==
 
 * ImageMagick:
-<pre>
+```
 sudo apt-get update
 sudo apt-get install imagemagick
-</pre>
+```
 
 * MagickWandForPHP:
-<pre>
+```
 sudo apt-get update
 sudo apt-get install libmagickwand-dev
-</pre>
+```
 
 * IIP Image Server install
-<pre>
+```
 # Install package
 sudo apt-get install iipimage-server
 
@@ -105,9 +108,10 @@ sudo cp -R /usr/lib/iipimage-server /usr/share/
 
 # Edit configuration
 sudo nano /etc/apache2/mods-available/iipsrv.conf
-
+```
+```
 # Edit according to below configuration
-#Create a directory for the iipsrv binary
+# Create a directory for the iipsrv binary
 ScriptAlias /fcgi-bin/ "/usr/share/iipimage-server/"
 
 # Set the options on that directory
@@ -133,13 +137,13 @@ FcgidIdleTimeout 0
 FcgidMaxProcessesPerClass 1
 
 # Make sure module is enabled if it did not do so during install.
-</pre>
+```
 
 * Git:
-<pre>
+```
 sudo apt-get update
 sudo apt-get install git
-</pre>
+```
 
 * PEAR:
 == Required PEAR Packages with Dependencies ==
@@ -153,9 +157,48 @@ MDB2
 MDB2_Driver_mysqli
 Mail
 
-<pre>
+```
 sudo pear install --alldeps PEAR Archive_Tar Config HTTP_Request2 Net_FTP Log MDB2 MDB2_Driver_mysqli Mail
-</pre>
+```
+
+== Mail for sending only ==
+* Set fully qualified domain name (FQDN)
+```
+sudo hostname example.com
+```
+* Add subdomain for mail to A record (in registrar)
+```
+mail.morphbank.net  IP ADDRESS
+```
+* Install Postfix. Set domain to FQDN (example.com)
+```
+sudo apt-get update
+sudo apt-get install mailutils
+```
+* Edit Postfix configuration
+```
+sudo nano /etc/postfix/main.cf
+
+# Set configuration
+myhostname = example.com
+inet_interfaces = loopback-only
+
+#Restart Postfix
+sudo service postfix restart
+```
+* To forward root and user email to outside address
+```
+sudo nano /etc/aliases
+postmaster:    root
+root:          ubuntu
+ubuntu:        test@example.com
+sudo newaliases
+```
+
+
+
+
+
 
 == Java Services ==
 This section describes the packages needed to run the services.(Java, Tomcat and java librairies)<br/>
