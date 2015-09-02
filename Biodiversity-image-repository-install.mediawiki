@@ -1,5 +1,6 @@
 == Required tools ==
 * Instructions are based on Ubuntu 14.04 running Apache 2.4
+* Assumes site will exist in /data/web/mb32
 
 == PHP Install and Configuration ==
 * PHP 5.6 Install:
@@ -195,7 +196,43 @@ ubuntu:        test@example.com
 sudo newaliases
 ```
 
+== FTP access for user loaded images ==
+* Create user for FTP and set password
+```
+sudo adduser mb
 
+# Add user to www-data group
+useradd -G www-data mb
+
+# Create ftpsite and writable directories and set permissions
+sudo mkdir /ftpsite
+sudo mkdir /ftpsite/writeable
+sudo chown root.www-data /ftpsite
+sudo chown mb.www-data /ftpsite
+sudo chmod 775 /ftpsite/writeable
+
+# Create ftpsite symlink in /data/web directory and set permissions
+sudo ln -s /ftpsite /data/web/ftpsite
+sudo chown www-data.www-data /data/web/ftpsite
+```
+
+* Edit SSH config
+```
+sudo edit /etc/ssh/sshd_config
+
+
+#Subsystem sftp /usr/lib/openssh/sftp-server
+Subsystem sftp internal-sftp
+
+Match User mb
+    ChrootDirectory /ftpsite
+    ForceCommand internal-sftp
+    AllowTCPForwarding no
+    X11Forwarding no
+    
+# Restart SSH
+sudo service ssh restart
+```
 
 
 
