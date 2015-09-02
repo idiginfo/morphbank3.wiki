@@ -145,17 +145,16 @@ sudo apt-get update
 sudo apt-get install git
 ```
 
-* PEAR:
 == Required PEAR Packages with Dependencies ==
-- PEAR
-- Archive_Tar
-- Config
-- HTTP_Request2
-- Net_FTP
-- Log
-- MDB2
-- MDB2_Driver_mysqli
-- Mail
+* PEAR
+* Archive_Tar
+* Config
+* HTTP_Request2
+* Net_FTP
+* Log
+* MDB2
+* MDB2_Driver_mysqli
+* Mail
 
 ```
 sudo pear install --alldeps PEAR Archive_Tar Config HTTP_Request2 Net_FTP Log MDB2 MDB2_Driver_mysqli Mail
