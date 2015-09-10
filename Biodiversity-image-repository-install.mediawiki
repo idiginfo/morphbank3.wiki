@@ -1,6 +1,6 @@
 == Required tools ==
 * Instructions are based on Ubuntu 14.04 running Apache 2.4
-* Assumes site will exist in /data/web/mb32
+* Assumes site will exist in /data/mb32
 
 == PHP Install and Configuration ==
 * PHP 5.6 Install:
@@ -30,11 +30,56 @@ opcache.enable_cli=1
 ```
 
 == MySQL 5.6 Install and Configuration ==
+*MySql Install
 ```
 sudo apt-get update
 sudo add-apt-repository -y ppa:ondrej/mysql-5.6
 sudo apt-get update
 sudo apt-get install mysql-server-5.6
+
+# Edit my.cnf to set utf8
+sudo nano /etc/mysql/my.cnf
+
+[mysqld]
+character-set-server=utf8
+collation-server = utf8_unicode_ci
+init-connect='SET NAMES utf8'
+init_connect='SET collation_connection = utf8_unicode_ci'
+skip-character-set-client-handshake
+```
+* Change MySql tmp and data directory if necessary. MySql needs a lot of space for tmp tables.
+```
+# Check current tmp directory
+mysql -u root -p
+>SHOW VARIABLES LIKE 'tmpdir';
+
+# Edit my.cnf
+sudo nano /etc/mysql/my.cnf
+
+[mysqld]
+datadir = /opt/db
+tmpdir  = /opt/mysqltmp
+
+# Change directories ownership
+sudo chown mysql:mysql /opt/db
+sudo chown mysql:mysql /opt/mysqltmp
+
+# Edit AppArmor
+sudo nano /etc/apparmor.d/usr.sbin.mysqld
+
+  #/var/lib/mysql/ r,
+  #/var/lib/mysql/** rwk,
+  
+  /opt/db/ r,
+  /opt/db/** rwk,
+  /opt/mysqltmp/ r,
+  /opt/mysqltmp/** rwk,
+
+# Restart the apparmor service.
+sudo service apparmor restart
+
+# Restart MySql
+sudo service mysql restart
 ```
 
 == Tomcat Install and Configuration ==
@@ -71,7 +116,6 @@ JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -Djava.awt.headless=true -Xmx
     ProxyPass / http://localhost:8080/
     ProxyPassReverse / http://localhost:8080/
     ProxyTimeout 900
-    
     
     ErrorLog /var/log/apache2/services-dev-error_log
         TransferLog /var/log/apache2/services-dev-access_log
@@ -196,7 +240,7 @@ ubuntu:        test@example.com
 sudo newaliases
 ```
 
-== FTP access for user loaded images ==
+== FTP access for user loaded images using Services ==
 * Create user for FTP and set password
 ```
 sudo adduser mb
@@ -220,7 +264,6 @@ sudo chown www-data.www-data /data/web/ftpsite
 ```
 sudo edit /etc/ssh/sshd_config
 
-
 #Subsystem sftp /usr/lib/openssh/sftp-server
 Subsystem sftp internal-sftp
 
@@ -234,108 +277,26 @@ Match User mb
 sudo service ssh restart
 ```
 
-
-
 == Java Services ==
 This section describes the packages needed to run the services.(Java, Tomcat and java librairies)<br/>
-The procedure to install the services is [https://sourceforge.net/apps/mediawiki/biodivimage/index.php?title=Biodiversity_Services_Install here].<br/>
+The procedure to install the services is [https://github.com/idiginfo/morphbank-services].<br/>
 Morphbank website can run without the services. Once the website is up and running, use the link above to install the services.<br/>
-<br/>
-Install java from rpms at www.java.com
 
-Install tomcat on CentOS using info at http://wavded.tumblr.com/post/258713913/installing-tomcat-6-on-centos-5 <br/>
-For other systems please refer to their documentation.<br/>
+== Morphbank Configuration and Installation ==
+For a simplified installation use [https://github.com/idiginfo/morphbank3/blob/master/installMorphbank.sh/download this script] 
+and make it executable. Then run the scripts following the instructions.
+```
+sudo chomod +x installMorphbank.sh
+sudo ./installMorphbank.sh
+```
 
-Get required jar files. A container will all the jar files used by Tomcat can be downloaded [https://sourceforge.net/projects/biodivimage/files/morphbank_java_lib.zip here].<br/>
-Unzip the archive in /usr/share/tomcat6/ but do not overwrite any .jar file in /usr/share/tomcat6/lib/.<br/>
-It will unzip all .jar files in the 'lib' subfolder.
-<pre>
-cd /usr/share/tomcat6/
-sudo wget "https://sourceforge.net/projects/biodivimage/files/morphbank_java_lib.zip"
-sudo unzip morphbank_java_lib.zip
-sudo rm morphbank_java_lib.zip
-</pre>
-
-For system specific requirements, here is the list of jar files required:<br/>
-jena: http://sourceforge.net/projects/jena/files/Jena/<br/>
-ejb3, toplink-essentials, toplink-essentials-agent from jpackage.org<br/>
-
-* Jar files, including standard tomcat jar files plus jar files required for Morphbank services
-
-<!-- older version using toplink
-<pre>
-ls /usr/share/tomcat6/lib/
-annotations-api-6.0.26.jar         [ecj].jar                           servlet-api.jar
-annotations-api.jar                ejb3-persistence-3.3.1.jar          slf4j-api-1.5.8.jar
-catalina-6.0.26.jar                icu4j-3.4.4.jar                     slf4j-log4j12-1.5.8.jar
-catalina-ant-6.0.26.jar            iri-0.8.jar                         tomcat6-el-1.0-api-6.0.26.jar
-catalina-ant.jar                   jai_codec-1.1.3.jar                 tomcat6-jsp-2.1-api-6.0.26.jar
-catalina-ha-6.0.26.jar             jai_core-1.1.3.jar                  tomcat6-servlet-2.5-api-6.0.26.jar
-catalina-ha.jar                    jai_imageio-1.1.jar                 tomcat-coyote-6.0.26.jar
-catalina.jar                       jasper-6.0.26.jar                   tomcat-coyote.jar
-catalina-tribes-6.0.26.jar         jasper-el-6.0.26.jar                tomcat-i18n-es-6.0.26.jar
-catalina-tribes.jar                jasper-el.jar                       tomcat-i18n-es.jar
-[commons-collections-tomcat5].jar  jasper.jar                          tomcat-i18n-fr-6.0.26.jar
-[commons-dbcp-tomcat5].jar         jaxb-impl.jar                       tomcat-i18n-fr.jar
-commons-fileupload.jar             jaxrpc.jar                          tomcat-i18n-ja-6.0.26.jar
-commons-httpclient-3.1.jar         jena-2.6.3.jar                      tomcat-i18n-ja.jar
-commons-lang-2.4.jar               jsp-api.jar                         toplink-essentials-agent.jar
-commons-logging-1.1.1.jar          log4j-1.2.14.jar                    toplink-essentials.jar
-[commons-pool-tomcat5].jar         mysql-connector-java-5.1.6-bin.jar  xercesImpl-2.7.1.jar
--->
-</pre>
-<!--latest version using eclipse link-->
-<pre>
-ls /usr/share/tomcat6/lib/
-annotations-api-6.0.29.jar         [ecj3].jar                    jena.jar
-annotations-api.jar                eclipselink.jar               jsp-api.jar
-axis.jar                           el-api.jar                    log4j.jar
-catalina-6.0.29.jar                httpclient.jar                mysql-connector-java.jar
-catalina-ant-6.0.29.jar            httpmime.jar                  servlet-api.jar
-catalina-ant.jar                   icu4j.jar                     slf4j-api.jar
-catalina-ha-6.0.29.jar             iri.jar                       slf4j-log4j12.jar
-catalina-ha.jar                    jai_codec.jar                 tomcat6-el-1.0-api-6.0.29.jar
-catalina.jar                       jai_core.jar                  tomcat6-jsp-2.1-api-6.0.29.jar
-catalina-tribes-6.0.29.jar         jai_imageio.jar               tomcat6-servlet-2.5-api-6.0.29.jar
-catalina-tribes.jar                jai_imageio_windows-i586.jar  tomcat-coyote-6.0.29.jar
-commons-codec.jar                  jai_windows-i586.jar          tomcat-coyote.jar
-[commons-collections-tomcat5].jar  jasper-6.0.29.jar             tomcat-dbcp.jar
-commons-dbcp.jar                   jasper-el-6.0.29.jar          tomcat-i18n-es-6.0.29.jar
-[commons-dbcp-tomcat5].jar         jasper-el.jar                 tomcat-i18n-es.jar
-commons-fileupload.jar             jasper.jar                    tomcat-i18n-fr-6.0.29.jar
-commons-httpclient.jar             jasper-jdt.jar                tomcat-i18n-fr.jar
-commons-io.jar                     javax.persistence.jar         tomcat-i18n-ja-6.0.29.jar
-commons-lang.jar                   jaxb-impl.jar                 tomcat-i18n-ja.jar
-commons-logging.jar                jaxb-xjc.jar                  xercesImpl.jar
-commons-pool.jar                   jaxrpc.jar
-[commons-pool-tomcat5].jar         jena-2.6.4.jar
-</pre>
-
-== MySQL Configuration ==
-* Be sure the following are set in the MySQL configuration
-<pre>
-[mysqld]
-set-variable = old_password=1
-default-character-set=utf8
-default-collation=utf8_general_ci
-character-set-server=utf8
-collation-server=utf8_general_ci
-init-connect='SET NAMES utf8'
-</pre>
-
-== Configuration and Installation ==
-For a simplified installation use [http://sourceforge.net/projects/biodivimage/files/installMorphbank.sh/download this script] <br/>
-It corresponds to doing manually the two next sections. (Checkout Code From SVN and Install MB32 sample database) <br/>
-It will install Morphbank in /data/mb32. <br/>
-<pre>
-sudo bash installMorphbank.sh
-</pre>
-
-== Checkout code from SVN ==
+== Installation by hand ==
+* The following paths assume you are installing into /data
+* Clone repository 
 The procedure described in this section can be automated by using [http://sourceforge.net/projects/biodivimage/files/installMB.sh/download this script]. <br/>
-<pre>
+```
 sudo sh intallMB.sh
-</pre>
+```
 * The following paths assume you are installing into /data/ .
 * svn checkout https://biodivimage.svn.sourceforge.net/svnroot/biodivimage/trunk/mb32 mb32
 * The above command will check out the code into a directory named mb32.
