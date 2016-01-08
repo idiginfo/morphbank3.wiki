@@ -31,7 +31,7 @@ opcache.enable_cli=1
 ```
 
 == MySQL 5.6 Install and Configuration ==
-*MySql Install
+*MySql Install: note use mysql-client-5.6 if database is on another server
 ```
 sudo apt-get update
 sudo add-apt-repository -y ppa:ondrej/mysql-5.6
