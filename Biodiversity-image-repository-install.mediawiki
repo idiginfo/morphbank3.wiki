@@ -147,9 +147,10 @@ sudo service apache2 restart
 sudo apt-get update
 sudo apt-get install imagemagick
 ```
-probably also need raw processing
+probably also need raw processing (from Greg Riccardi: we use dcraw for processing 
 ```
 sudo apt-get install ufraw ufraw-batch
+sudo apt-get install dcraw
 ```
 *VIPS for creating tiled images as multi-layer TIFF
 ```
