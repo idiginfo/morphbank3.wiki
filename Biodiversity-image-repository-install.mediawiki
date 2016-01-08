@@ -266,7 +266,7 @@ sudo newaliases
 sudo adduser mb
 
 # Add user to www-data group
-useradd -G www-data mb
+sudo usermod -a -G www-data mb
 
 # Create ftpsite and writable directories and set permissions
 sudo mkdir /ftpsite
