@@ -305,12 +305,17 @@ Morphbank website can run without the services. Once the website is up and runni
 == Morphbank Configuration and Installation ==
 For a simplified installation use [https://github.com/idiginfo/morphbank3/blob/master/installMorphbank.sh/download this script] 
 and make it executable. Then run the scripts following the instructions.
+
+Note the script link above is wrong. Find the script at https://github.com/idiginfo/morphbank3/blob/master/installMorphbank.sh
+
 ```
 sudo chomod +x installMorphbank.sh
 sudo ./installMorphbank.sh
 ```
 
 == Installation by hand ==
+This section is wrong. The source code is github as is shown in the installMorphbank.sh script, above.
+
 * The following paths assume you are installing into /data
 * Clone repository 
 The procedure described in this section can be automated by using [http://sourceforge.net/projects/biodivimage/files/installMB.sh/download this script]. <br/>
